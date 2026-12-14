@@ -1,5 +1,5 @@
 /* App router, sign-in, waiting/pack reveal, confetti, and bootstrap */
-let me = sessionStorage.getItem('ixc_u'), cur, first = false, busy = 0, closedPrompted = false;
+let me = sessionStorage.getItem('ixc_u'), cur, first = false, busy = 0;
 
 const err = (m, id) => {
   const e = cur == 'sign' ? $('#se') : $('#er');
@@ -61,10 +61,6 @@ function go(s) {
   if (s == 'rev') paintRev();
   if (s == 'reg') paintReg();
   if (s == 'admin') paintAdmin();
-  if (s == 'landing' && !me && !adm && !isOpen() && !closedPrompted) {
-    closedPrompted = true;
-    setTimeout(() => { if (cur == 'landing' && !isOpen()) showClosedModal(); }, 350);
-  }
 }
 
 async function signin() {
@@ -146,6 +142,9 @@ async function signinGoogle() {
 $('#sb').onclick = signin;
 $('#sg').onclick = signinGoogle;
 $('#sj').onclick = () => go('reg');
+$('#join').onmouseenter = () => {
+  if (!isOpen()) showClosedModal();
+};
 $('#join').onclick = () => isOpen() ? go('reg') : showClosedModal();
 $('#s_p').onkeydown = $('#s_u').onkeydown = e => { if (e.key == 'Enter') signin(); };
 $('#nav').onclick = () => {
