@@ -34,7 +34,7 @@ Then open `http://localhost:8080`.
 
 The project includes a root `.env` for local builds and `.env.example` as a template. Vercel does not read a local `.env` file from your computer, so add the same seven `FIREBASE_*` values from `.env` under **Vercel → Project → Settings → Environment Variables**, for Production (and Preview if needed). The Vercel build creates the browser Firebase config and publishes the static site from `dist/`.
 
-After deployment, add your Vercel domain under **Firebase Console → Authentication → Settings → Authorized domains** for Google sign-in to work there.
+The production build uses Vercel's production domain as Firebase's `authDomain` and proxies `/__/auth/*` to the Firebase sign-in helper, so a full-page redirect can take over if the browser blocks the popup. Add that production domain under **Firebase Console → Authentication → Settings → Authorized domains**. In the Google OAuth client, also allow `https://<your-production-domain>/__/auth/handler` as an authorized redirect URI.
 
 - **Organizer login:** `katadmin` / `katadmin1204`
 - **Sample accounts (after clicking "Add sample participants"):** `demo0`–`demo6` / `demo123`

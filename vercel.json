@@ -1,4 +1,10 @@
 {
   "buildCommand": "npm run build",
-  "outputDirectory": "dist"
+  "outputDirectory": "dist",
+  "rewrites": [
+    {
+      "source": "/__/auth/:path*",
+      "destination": "https://yep-santa.firebaseapp.com/__/auth/:path*"
+    }
+  ]
 }

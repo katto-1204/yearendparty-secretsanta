@@ -93,14 +93,15 @@ async function signin() {
   $('#s_u').value = $('#s_p').value = ''; go('wait');
 }
 
-async function signinGoogle() {
+async function signinGoogle(redirectUser = null) {
   if (busy) return;
   busy = 1;
   const b = $('#sg');
   b.disabled = true;
   $('#se').textContent = '';
   try {
-    const gUser = await googlePopupAuth();
+    const gUser = redirectUser || await googlePopupAuth({ redirectOnBlocked: true });
+    if (!gUser) return;
     await STORE_READY;
     let x = userByUid(gUser.uid) || userByEmail(gUser.email);
     if (!x && fbDb) {
@@ -433,7 +434,29 @@ addEventListener('storage', () => {
   if (cur == 'admin') paintAdmin();
 });
 
-STORE_READY.then(() => {
+STORE_READY.then(async () => {
   _lastWaitState = me ? wstate() : null;
+  const redirectFlow = sessionStorage.getItem('ixc_google_redirect_flow');
+  if (redirectFlow === 'signin' || redirectFlow === 'register') {
+    sessionStorage.removeItem('ixc_google_redirect_flow');
+    try {
+      const result = await fbAuth.getRedirectResult();
+      if (result && result.user) {
+        if (redirectFlow === 'register') {
+          go(isOpen() ? 'reg' : 'sign');
+          await finishGoogleRegistration(result.user);
+        } else {
+          go('sign');
+          await signinGoogle(result.user);
+        }
+        return;
+      }
+    } catch (error) {
+      go(redirectFlow === 'register' && isOpen() ? 'reg' : 'sign');
+      const msg = googleAuthErrorText(error);
+      if (msg) err(msg);
+      return;
+    }
+  }
   go(adm ? 'admin' : user(me) ? 'wait' : 'landing');
 });

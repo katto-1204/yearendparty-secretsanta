@@ -28,6 +28,10 @@ const config = Object.fromEntries(
     .filter(([, value]) => value)
 );
 
+if (process.env.VERCEL_ENV === 'production' && process.env.VERCEL_PROJECT_PRODUCTION_URL) {
+  config.authDomain = process.env.VERCEL_PROJECT_PRODUCTION_URL;
+}
+
 const required = ['apiKey', 'authDomain', 'projectId', 'appId'];
 const missing = required.filter(key => !config[key]);
 if (missing.length) {

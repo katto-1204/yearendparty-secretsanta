@@ -61,6 +61,32 @@ const STEPS = [
 const IDS = { f_name: 'name', f_nick: 'nick', f_id: 'idn', f_fun: 'fun', f_likes: 'likes', f_color: 'color', f_un: 'un', f_pw: 'pw', f_pw2: 'pw2' };
 const SL = ['Name', 'Team', 'About', 'Account', 'Review'];
 
+async function finishGoogleRegistration(gUser) {
+  await STORE_READY;
+  let existing = userByUid(gUser.uid) || userByEmail(gUser.email);
+  if (!existing && fbDb) {
+    await refreshStore();
+    existing = userByUid(gUser.uid) || userByEmail(gUser.email);
+  }
+  if (existing) {
+    me = existing.u;
+    sessionStorage.setItem('ixc_u', me);
+    rg = { ...BL }; st = 0;
+    sessionStorage.removeItem('ixc_r');
+    toast('Account found! Signed in with Google.', 'ok');
+    go('wait');
+    return;
+  }
+  if (!isOpen()) {
+    if (fbAuth && fbAuth.currentUser) fbAuth.signOut().catch(() => {});
+    err('Registration closed while Google sign-in was in progress. Sign in with an existing account.');
+    return;
+  }
+  linkGoogleToReg(gUser);
+  paintReg();
+  toast('Google account connected.', 'ok');
+}
+
 function pvDraw() {
   const g = $('#pv').getContext('2d');
   g.clearRect(0, 0, 540, 720);
@@ -204,22 +230,8 @@ $('#fm').onclick = async e => {
     b.disabled = true;
     $('#er').textContent = '';
     try {
-      const gUser = await googlePopupAuth();
-      await STORE_READY;
-      let existing = userByUid(gUser.uid) || userByEmail(gUser.email);
-      if (!existing && fbDb) { await refreshStore(); existing = userByUid(gUser.uid) || userByEmail(gUser.email); }
-      if (existing) {
-        me = existing.u;
-        sessionStorage.setItem('ixc_u', me);
-        rg = { ...BL }; st = 0;
-        sessionStorage.removeItem('ixc_r');
-        toast('Account found! Signed in with Google.', 'ok');
-        go('wait');
-        return;
-      }
-      linkGoogleToReg(gUser);
-      paintReg();
-      toast('Google account connected.', 'ok');
+      const gUser = await googlePopupAuth({ redirectOnBlocked: true, redirectFlow: 'register' });
+      if (gUser) await finishGoogleRegistration(gUser);
     } catch (gErr) {
       b.disabled = false;
       const msg = googleAuthErrorText(gErr);

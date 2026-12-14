@@ -29,12 +29,19 @@ try {
   console.error('Firebase initialization failed:', e);
 }
 
-async function googlePopupAuth() {
+async function googlePopupAuth({ redirectOnBlocked = false, redirectFlow = 'signin' } = {}) {
   if (!fbAuth || !fbGoogleProvider) {
     throw { code: 'auth/unavailable', message: 'Google Sign-In is unavailable right now.' };
   }
-  const res = await fbAuth.signInWithPopup(fbGoogleProvider);
-  return res.user;
+  try {
+    const res = await fbAuth.signInWithPopup(fbGoogleProvider);
+    return res.user;
+  } catch (error) {
+    if (error.code !== 'auth/popup-blocked' || !redirectOnBlocked) throw error;
+    sessionStorage.setItem('ixc_google_redirect_flow', redirectFlow);
+    await fbAuth.signInWithRedirect(fbGoogleProvider);
+    return null;
+  }
 }
 
 function googleAuthErrorText(err) {
