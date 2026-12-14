@@ -143,18 +143,8 @@
   background:linear-gradient(90deg,#FF1F3D,#FF6B00,#F3D598);
 }
 .sf-hd{margin-bottom:22px}
-.sf-badge{
-  display:inline-flex;align-items:center;gap:7px;
-  padding:5px 12px;border-radius:999px;margin-bottom:14px;
-  font-size:11px;font-weight:800;letter-spacing:.09em;text-transform:uppercase;
-  background:rgba(20,24,22,.055);color:var(--t2);
-}
-.sf-badge i{
-  width:7px;height:7px;border-radius:50%;
-  background:linear-gradient(135deg,#FF1F3D,#FF6B00);
-}
 #sf h2{margin-bottom:6px;font-size:clamp(1.65rem,3vw,2.1rem);letter-spacing:-.03em}
-.sf-sub{color:var(--t2);font-size:14.5px;line-height:1.45}
+.sf-sub{color:var(--t2);font-size:14.5px;line-height:1.45;margin:0 0 10px}
 .sf-submit{width:100%;padding:15px 24px;margin-top:4px;font-size:15.5px}
 .sf-foot{
   display:flex;align-items:center;justify-content:center;gap:6px;
@@ -818,9 +808,6 @@ html[data-theme="dark"] .pv-cap{
   padding:5px 13px;border-radius:999px;
   background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1);
   color:#C4CBD9;opacity:1;
-}
-html[data-theme="dark"] .sf-badge{
-  background:rgba(255,255,255,.08);color:#CBD2DF;
 }
 html[data-theme="dark"] .sf-join:hover{color:#FF6B78}
 html[data-theme="dark"] .btn-google{

@@ -43,5 +43,9 @@ function googleAuthErrorText(err) {
   if (c === 'auth/popup-blocked') return 'Popup was blocked. Please allow popups for this site and try again.';
   if (c === 'auth/unauthorized-domain') return 'This domain is not authorized in Firebase Auth. Add it under Authentication → Settings → Authorized domains.';
   if (c === 'auth/operation-not-allowed') return 'Enable Google Sign-In in Firebase Console → Authentication → Sign-in method.';
-  return 'Could not sign in with Google. You can also continue with a username & password.';
+  if (c === 'auth/unavailable') return 'Firebase did not initialize. Check the FIREBASE_* environment variables in Vercel and redeploy.';
+  if (c === 'auth/invalid-api-key' || c === 'auth/api-key-not-valid') return 'The Firebase API key is invalid. Check FIREBASE_API_KEY in Vercel.';
+  if (c === 'auth/network-request-failed') return 'Google sign-in could not reach Firebase. Check your connection, then try again.';
+  if (c === 'auth/invalid-oauth-client-id' || c === 'auth/internal-error') return 'Firebase rejected the Google OAuth setup. Check the Google provider settings in Firebase Authentication.';
+  return `Could not sign in with Google${c ? ` (Firebase error: ${c})` : ''}. Check the Firebase Google provider and Vercel authorized domain.`;
 }

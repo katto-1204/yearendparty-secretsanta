@@ -141,6 +141,7 @@ async function signinGoogle() {
 
 $('#sb').onclick = signin;
 $('#sg').onclick = signinGoogle;
+$('#sb').after($('#google-auth-divider'), $('.sf-sub'), $('#sg'));
 $('#sj').onclick = () => go('reg');
 $('#join').onmouseenter = () => {
   if (!isOpen()) showClosedModal();
