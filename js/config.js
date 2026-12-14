@@ -45,6 +45,7 @@ const EMB = {
 
 const FR = Promise.all([
   typeof LR !== 'undefined' ? LR : Promise.resolve(),
+  typeof JERSEYS_READY !== 'undefined' ? JERSEYS_READY : Promise.resolve(),
   ...[400, 600, 700, 800].map(w => document.fonts.load(w + ' 40px "Plus Jakarta Sans"'))
 ]).catch(() => {});
 

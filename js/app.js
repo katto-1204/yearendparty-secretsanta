@@ -73,21 +73,78 @@ async function signin() {
   if (!u || !p) { err('Enter your ID number or username and password.', 's_u'); return; }
   const b = $('#sb');
   b.disabled = true;
-  await new Promise(r => setTimeout(r, 280));
+  await STORE_READY;
   if (u == 'katadmin' && p == 'katadmin1204') {
     b.disabled = false; adm = 1; sessionStorage.setItem('ixc_a', '1');
     me = null; sessionStorage.removeItem('ixc_u');
     $('#s_u').value = $('#s_p').value = ''; tab = 'Overview'; go('admin'); return;
   }
-  const x = findUser(u);
-  if (!x || x.h != await sha(p)) {
+  let x = findUser(u);
+  if (!x && fbDb) {
+    await refreshStore();
+    x = findUser(u);
+  }
+  if (!x) {
+    b.disabled = false; err('Incorrect ID number, username, or password.'); return;
+  }
+  if (!x.h && x.authProvider === 'google') {
+    b.disabled = false; err('This account uses Google Sign-In. Click "Continue with Google" above.'); return;
+  }
+  if (x.h != await sha(p)) {
     b.disabled = false; err('Incorrect ID number, username, or password.'); return;
   }
   b.disabled = false; me = x.u; sessionStorage.setItem('ixc_u', me);
   $('#s_u').value = $('#s_p').value = ''; go('wait');
 }
 
+async function signinGoogle() {
+  if (busy) return;
+  busy = 1;
+  const b = $('#sg');
+  b.disabled = true;
+  $('#se').textContent = '';
+  try {
+    const gUser = await googlePopupAuth();
+    await STORE_READY;
+    let x = userByUid(gUser.uid) || userByEmail(gUser.email);
+    if (!x && fbDb) {
+      await refreshStore();
+      x = userByUid(gUser.uid) || userByEmail(gUser.email);
+    }
+    if (x) {
+      if (!x.uid && gUser.uid) {
+        x.uid = gUser.uid;
+        if (!x.email && gUser.email) x.email = gUser.email.toLowerCase();
+        saveUser(x).catch(() => {});
+      }
+      me = x.u;
+      sessionStorage.setItem('ixc_u', me);
+      $('#s_u').value = $('#s_p').value = '';
+      toast('Signed in with Google.', 'ok');
+      go('wait');
+      return;
+    }
+    if (isOpen()) {
+      linkGoogleToReg(gUser);
+      st = 0;
+      keep();
+      toast('Google connected! Complete your details to join.', 'ok');
+      go('reg');
+    } else {
+      if (fbAuth && fbAuth.currentUser) fbAuth.signOut().catch(() => {});
+      err('No registered account found for ' + (gUser.email || 'this Google account') + '. Registration is closed.');
+    }
+  } catch (gErr) {
+    const msg = googleAuthErrorText(gErr);
+    if (msg) err(msg);
+  } finally {
+    b.disabled = false;
+    busy = 0;
+  }
+}
+
 $('#sb').onclick = signin;
+$('#sg').onclick = signinGoogle;
 $('#sj').onclick = () => go('reg');
 $('#join').onclick = () => isOpen() ? go('reg') : showClosedModal();
 $('#s_p').onkeydown = $('#s_u').onkeydown = e => { if (e.key == 'Enter') signin(); };
@@ -95,6 +152,7 @@ $('#nav').onclick = () => {
   if (me || adm) {
     me = null; adm = null;
     sessionStorage.removeItem('ixc_u'); sessionStorage.removeItem('ixc_a');
+    if (fbAuth && fbAuth.currentUser) fbAuth.signOut().catch(() => {});
     go('landing');
   } else go('sign');
 };
@@ -123,6 +181,7 @@ const wstate = () => D.as ? (D.rv[me] ? 'seen' : D.as[me] ? 'ready' : 'out') : D
 function paintWait(replay = false) {
   const u = user(me);
   if (!u) return go('landing');
+  _lastWaitState = wstate();
   $('#wait .txt').classList.toggle('away', !!replay);
   const s = replay ? 'ready' : wstate();
   /* Show the animated 3D claw-machine picking scene while gathering registrants / preparing draw */
@@ -177,7 +236,7 @@ function paintWait(replay = false) {
     /* Zero-lag transition directly into the hanging 3D lanyard */
     if (cur == 'wait' && me) {
       if (!D.rv[me]) {
-        D.rv[me] = Date.now();
+        markRevealed(me, Date.now());
         log('Recipient revealed', me);
       }
       $('#wait .txt').classList.remove('away');
@@ -211,8 +270,8 @@ $('#sm').onclick = async () => {
   if (busy || !/^demo\d$/.test(me)) return;
   busy = 1;
   try {
-    if (wstate() == 'seen') { delete D.rv[me]; save(); go('wait'); }
-    else { await seedDemo(); publish(); paintWait(); }
+    if (wstate() == 'seen') { await clearRevealed(me); go('wait'); }
+    else { await seedDemo(); await publish(); paintWait(); }
     toast('Registration is done. See who you got.', 'ok');
     await FR;
     V.open();
@@ -346,10 +405,35 @@ function confetti() {
   })();
 }
 
+let _lastWaitState = null;
+
+onStoreChange(() => {
+  paintPublic();
+  if (cur == 'wait') {
+    const ns = wstate();
+    if (ns !== _lastWaitState && !busy && !$('#wait .txt').classList.contains('away')) {
+      _lastWaitState = ns;
+      paintWait();
+    }
+  } else {
+    _lastWaitState = null;
+  }
+  if (cur == 'admin' && !$('#ed').open && !$('#dg').open) {
+    const ae = document.activeElement;
+    if (!ae || !ae.closest('#am') || ae.tagName === 'BUTTON') {
+      paintAdmin();
+    }
+  }
+});
+
 addEventListener('storage', () => {
-  D = load(); paintPublic();
+  if (fbConnected) return;
+  D = loadLocal(); paintPublic();
   if (cur == 'wait') paintWait();
   if (cur == 'admin') paintAdmin();
 });
 
-go(user(me) ? 'wait' : 'landing');
+STORE_READY.then(() => {
+  _lastWaitState = me ? wstate() : null;
+  go(adm ? 'admin' : user(me) ? 'wait' : 'landing');
+});

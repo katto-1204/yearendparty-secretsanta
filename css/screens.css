@@ -167,6 +167,43 @@
 }
 .sf-join:hover{color:#D40028}
 
+/* Google Auth button, divider & linked account pill */
+.btn-google{
+  display:flex;align-items:center;justify-content:center;gap:10px;
+  width:100%;padding:13px 18px;border-radius:14px;
+  border:1.5px solid var(--bd);background:#fff;color:#141816;
+  font:inherit;font-size:14.5px;font-weight:700;cursor:pointer;
+  box-shadow:0 2px 8px -4px rgba(0,0,0,.12);
+  transition:transform .2s ease,border-color .2s ease,box-shadow .2s ease,background-color .2s ease;
+}
+.btn-google:hover{border-color:rgba(20,24,22,.28);transform:translateY(-1px);box-shadow:0 8px 20px -10px rgba(0,0,0,.22)}
+.btn-google:active{transform:scale(.985)}
+.btn-google:disabled{opacity:.6;pointer-events:none}
+.btn-google svg{width:19px;height:19px;flex:none}
+.auth-div{
+  display:flex;align-items:center;gap:12px;margin:16px 0;
+  color:var(--t2);font-size:12px;font-weight:600;letter-spacing:.03em;text-transform:uppercase;
+}
+.auth-div::before,.auth-div::after{content:'';flex:1;height:1px;background:var(--bd)}
+.g-linked{
+  display:flex;align-items:center;justify-content:space-between;gap:12px;
+  padding:12px 14px;margin-bottom:16px;border-radius:14px;
+  background:rgba(34,148,86,.08);border:1.5px solid rgba(34,148,86,.26);
+}
+.g-linked-info{display:flex;align-items:center;gap:10px;min-width:0}
+.g-linked-av{
+  width:34px;height:34px;border-radius:50%;flex:none;object-fit:cover;
+  display:grid;place-items:center;background:#1F8A52;color:#fff;font-weight:800;font-size:14px;
+}
+.g-linked-txt{min-width:0}
+.g-linked-txt b{display:block;font-size:13.5px;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.g-linked-txt small{display:block;font-size:12px;color:var(--t2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.g-unlink{
+  flex:none;background:none;border:0;padding:6px 8px;border-radius:8px;
+  font:inherit;font-size:12px;font-weight:700;color:var(--t2);cursor:pointer;
+}
+.g-unlink:hover{color:var(--tx);background:rgba(0,0,0,.06)}
+
 /* Wait / Pack Screen + Blur & Fade on Center/Open */
 #wait{justify-content:flex-end;align-items:center;padding-right:max(7vw,calc(env(safe-area-inset-right) + 24px))}
 #wait .txt{
@@ -786,6 +823,17 @@ html[data-theme="dark"] .sf-badge{
   background:rgba(255,255,255,.08);color:#CBD2DF;
 }
 html[data-theme="dark"] .sf-join:hover{color:#FF6B78}
+html[data-theme="dark"] .btn-google{
+  background:rgba(255,255,255,.07);border-color:rgba(255,255,255,.16);color:#F5F7FA;
+  box-shadow:0 4px 14px -8px rgba(0,0,0,.6);
+}
+html[data-theme="dark"] .btn-google:hover{
+  background:rgba(255,255,255,.12);border-color:rgba(255,255,255,.28);
+}
+html[data-theme="dark"] .g-linked{
+  background:rgba(52,211,153,.1);border-color:rgba(52,211,153,.28);
+}
+html[data-theme="dark"] .g-unlink:hover{color:#F5F7FA;background:rgba(255,255,255,.08)}
 html[data-theme="dark"] .who{
   background:rgba(255,255,255,.08);border-color:rgba(255,255,255,.12);color:#F5F7FA;
 }

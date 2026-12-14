@@ -23,6 +23,7 @@ const V = (() => {
   let pk, cd, LA, LB, seal, body, sn, clip, clipSwivel, zipSlider, zipTrack, packRibbon, cardCase, cardSlot;
   let clawGrp, clawBlocks = [], clawPrevPhase = -1;
   let truckGrp, truckDoor, truckRamp, truckWheels = [], unloadParcels = [], riderGrp, riderWheels = [], riderBoxLid, riderParcel, riderParcelMat, hubStart = 0;
+  let riderTorso, riderSleeves = [], riderJerseySets = null, riderTeamCur = -1;
   let glowLight, mouthGlow, cardAura, rayMesh, openStyle = -1, baseZ = 9;
   let pn = null, canTear = 0, opening = 0, onProg = null;
   let px = 0, py = 0, down = false, lx = 0, ly = 0, rot = 0, dv = 0, grab = null, gt = { x: 0, y: 0, z: 0 };
@@ -1179,10 +1180,10 @@ const V = (() => {
       clawBlocks.push(m);
     });
 
-    /* Dedicated Studio Rim & Fill Lighting for Realistic Automotive Clearcoat & Chrome Sheen */
-    const hubKey = new TH.DirectionalLight(0xfff6ea, 1.15);
+    /* Balanced Studio Rim & Fill Lighting (prevents overexposure so blacks stay jet-black and oranges stay rich!) */
+    const hubKey = new TH.DirectionalLight(0xfff6ea, .42);
     hubKey.position.set(2.5, 4.2, 3.6);
-    const hubRim = new TH.DirectionalLight(0xff8c5a, .65);
+    const hubRim = new TH.DirectionalLight(0xff8c5a, .35);
     hubRim.position.set(-3.2, 2.4, -2.6);
     clawGrp.add(hubKey, hubRim);
 
@@ -1208,7 +1209,7 @@ const V = (() => {
     pileShadow.position.set(.26, -.96, .06);
     clawGrp.add(pileShadow);
 
-    /* === ALL-WHITE ISUZU NPR COMMERCIAL BOX TRUCK (matching reference) === */
+    /* === STEALTH ALL-BLACK COMMERCIAL BOX TRUCK (no Z-fighting, sleek gunmetal trim) === */
     truckGrp = new TH.Group();
     truckGrp.position.set(-.82, -.95, -.02);
     clawGrp.add(truckGrp);
@@ -1217,17 +1218,18 @@ const V = (() => {
     truckShadow.position.set(-.18, -.005, 0);
     truckGrp.add(truckShadow);
 
+    const truckBlack = new TH.MeshPhysicalMaterial({ color: 0x12151c, roughness: .24, metalness: .35, clearcoat: 1, clearcoatRoughness: .09, envMap: env, envMapIntensity: 1.8 });
     const truckWhite = new TH.MeshPhysicalMaterial({ color: 0xf7f9fc, roughness: .22, metalness: .06, clearcoat: .85, clearcoatRoughness: .12, envMap: env, envMapIntensity: 1.4 });
-    const alumMat = new TH.MeshStandardMaterial({ color: 0xd8dee6, roughness: .28, metalness: .82, envMap: env, envMapIntensity: 1.5 });
-    const capGrayMat = new TH.MeshStandardMaterial({ color: 0x7b828e, roughness: .42, metalness: .25, envMap: env });
-    const chassisMat = new TH.MeshStandardMaterial({ color: 0x1e222a, roughness: .7, metalness: .2 });
-    const glassMat = new TH.MeshPhysicalMaterial({ color: 0x1c222c, roughness: .05, metalness: .35, clearcoat: 1, clearcoatRoughness: .04, envMap: env, envMapIntensity: 2.0 });
-    const tireMat = new TH.MeshStandardMaterial({ color: 0x1a1c22, roughness: .75, metalness: .08 });
-    const steelRimMat = new TH.MeshStandardMaterial({ color: 0xe6ecf4, roughness: .18, metalness: .95, envMap: env, envMapIntensity: 2.0 });
-    const headLightMat = new TH.MeshPhysicalMaterial({ color: 0xf5f8ff, emissive: 0xfff2cc, emissiveIntensity: .45, roughness: .1, metalness: .2, clearcoat: 1 });
-    const tailLightMat = new TH.MeshBasicMaterial({ color: 0xff2828 });
-    const amberMat = new TH.MeshBasicMaterial({ color: 0xffa620 });
-    const cargoDarkIn = new TH.MeshStandardMaterial({ color: 0x181b22, roughness: .85 });
+    const alumMat = new TH.MeshStandardMaterial({ color: 0x6b7382, roughness: .26, metalness: .88, envMap: env, envMapIntensity: 1.6 });
+    const capGrayMat = new TH.MeshStandardMaterial({ color: 0x2a2f3a, roughness: .38, metalness: .45, envMap: env });
+    const chassisMat = new TH.MeshStandardMaterial({ color: 0x0c0e13, roughness: .75, metalness: .2 });
+    const glassMat = new TH.MeshPhysicalMaterial({ color: 0x090d16, roughness: .04, metalness: .55, clearcoat: 1, clearcoatRoughness: .03, envMap: env, envMapIntensity: 2.5 });
+    const tireMat = new TH.MeshStandardMaterial({ color: 0x101217, roughness: .72, metalness: .1 });
+    const steelRimMat = new TH.MeshStandardMaterial({ color: 0xcbd3de, roughness: .18, metalness: .95, envMap: env, envMapIntensity: 1.9 });
+    const headLightMat = new TH.MeshPhysicalMaterial({ color: 0xf5f8ff, emissive: 0xfff2cc, emissiveIntensity: .65, roughness: .1, metalness: .2, clearcoat: 1 });
+    const tailLightMat = new TH.MeshBasicMaterial({ color: 0xff2228 });
+    const amberMat = new TH.MeshBasicMaterial({ color: 0xff9a1a });
+    const cargoDarkIn = new TH.MeshStandardMaterial({ color: 0x0a0c10, roughness: .88 });
 
     const addBox = (p, w, h, d, x, y, z, mat_) => { const m = new TH.Mesh(new TH.BoxGeometry(w, h, d), mat_); m.position.set(x, y, z); p.add(m); return m; };
     const addBevel = (p, w, h, d, r, x, y, z, mat_) => {
@@ -1236,43 +1238,49 @@ const V = (() => {
       const m = new TH.Mesh(g, mat_); m.position.set(x, y, z); p.add(m); return m;
     };
 
-    /* Clean All-White Commercial Cargo Box with Rounded Brushed-Aluminum Corner Posts & Gray Corner Caps */
+    /* Sleek Stealth-Black Corrugated Aluminum Cargo Box */
     const cargoSideTex = cvx(512, 320, g => {
-      g.fillStyle = '#F7F9FC'; g.fillRect(0, 0, 512, 320);
-      /* Subtle riveted aluminum perimeter frame like the Isuzu box truck */
-      g.strokeStyle = 'rgba(140,150,165,.35)'; g.lineWidth = 8;
+      g.fillStyle = '#12151C'; g.fillRect(0, 0, 512, 320);
+      g.fillStyle = lg(g, 0, 0, 0, 320, ['rgba(255,255,255,.07)', 'rgba(0,0,0,0)', 'rgba(0,0,0,.28)']);
+      g.fillRect(0, 0, 512, 320);
+      /* Subtle vertical corrugated cargo panel ribs */
+      for (let x = 28; x < 488; x += 28) {
+        g.fillStyle = 'rgba(255,255,255,.045)'; g.fillRect(x, 18, 4, 284);
+        g.fillStyle = 'rgba(0,0,0,.35)'; g.fillRect(x + 4, 18, 3, 284);
+      }
+      /* Crisp red-to-orange minimalist bottom pinstripe */
+      g.fillStyle = lg(g, 18, 0, 494, 0, ['#E60012', '#FF6B00']);
+      g.fillRect(18, 280, 476, 8);
+      /* Subtle riveted perimeter */
+      g.strokeStyle = 'rgba(255,255,255,.12)'; g.lineWidth = 4;
       g.strokeRect(10, 10, 492, 300);
-      g.fillStyle = 'rgba(130,140,155,.35)';
-      for (let x = 24; x < 490; x += 22) { g.fillRect(x, 14, 3, 3); g.fillRect(x, 303, 3, 3); }
-      tx(g, 'ITS × CETSO', 256, 150, 44, 800, 'rgba(20,24,32,.16)', 'center', 420);
-      tx(g, 'SECRET SANTA EXPRESS', 256, 192, 20, 800, 'rgba(20,24,32,.14)', 'center', 420);
     });
-    const cargoSideMat = new TH.MeshPhysicalMaterial({ map: cargoSideTex, roughness: .24, metalness: .06, clearcoat: .7, envMap: env });
+    const cargoSideMat = new TH.MeshPhysicalMaterial({ map: cargoSideTex, roughness: .22, metalness: .32, clearcoat: .9, clearcoatRoughness: .1, envMap: env, envMapIntensity: 1.6 });
 
     const cLen = 1.44, cH = 1.02, cD = .86, cY = .78;
     addBox(truckGrp, cLen, cH, .045, 0, cY, cD / 2, cargoSideMat);
     addBox(truckGrp, cLen, cH, .045, 0, cY, -cD / 2, cargoSideMat);
-    addBevel(truckGrp, cLen, .04, cD, .035, 0, cY + cH / 2, 0, truckWhite);
+    addBevel(truckGrp, cLen, .04, cD, .035, 0, cY + cH / 2, 0, truckBlack);
     addBox(truckGrp, cLen, .06, cD, 0, cY - cH / 2, 0, chassisMat);
-    addBox(truckGrp, .05, cH, cD, -cLen / 2, cY, 0, truckWhite);
+    addBox(truckGrp, .05, cH, cD, -cLen / 2, cY, 0, truckBlack);
     addBox(truckGrp, .04, cH - .08, cD - .08, .08, cY, 0, cargoDarkIn);
 
-    /* Rounded Aluminum Vertical Corner Posts, Side Rails & Signature Gray Top Corner Caps */
+    /* Gunmetal Aluminum Vertical Corner Posts, Side Rails & Dark Molded Corner Caps */
     for (const sx of [-cLen / 2, cLen / 2]) {
       for (const sz of [-cD / 2, cD / 2]) {
-        const post = new TH.Mesh(new TH.CylinderGeometry(.042, .042, cH + .01, 12), alumMat);
+        const post = new TH.Mesh(new TH.CylinderGeometry(.038, .038, cH + .01, 12), alumMat);
         post.position.set(sx, cY, sz); truckGrp.add(post);
-        const cap = new TH.Mesh(new TH.SphereGeometry(.054, 12, 10), capGrayMat);
+        const cap = new TH.Mesh(new TH.SphereGeometry(.048, 12, 10), capGrayMat);
         cap.position.set(sx, cY + cH / 2, sz); truckGrp.add(cap);
       }
     }
     for (const sz of [cD / 2 + .018, -cD / 2 - .018]) {
-      addBox(truckGrp, cLen + .02, .042, .028, 0, cY + cH / 2 + .005, sz, alumMat);
-      addBox(truckGrp, cLen + .02, .045, .032, 0, cY - cH / 2 + .02, sz, alumMat);
+      addBox(truckGrp, cLen + .02, .036, .026, 0, cY + cH / 2 + .005, sz, alumMat);
+      addBox(truckGrp, cLen + .02, .04, .03, 0, cY - cH / 2 + .02, sz, alumMat);
     }
     /* Under-chassis frame & black cylindrical fuel tank */
     addBox(truckGrp, 1.85, .09, .54, -.26, .22, 0, chassisMat);
-    const fuelTank = new TH.Mesh(new TH.CylinderGeometry(.085, .085, .28, 14), chassisMat);
+    const fuelTank = new TH.Mesh(new TH.CylinderGeometry(.085, .085, .28, 14), capGrayMat);
     fuelTank.rotation.z = Math.PI / 2; fuelTank.position.set(-.54, .21, .34); truckGrp.add(fuelTank);
 
     /* Animated Rear Roll-Up Shutter Door */
@@ -1280,7 +1288,7 @@ const V = (() => {
     truckDoor.position.set(cLen / 2 - .015, cY + cH / 2 - .04, 0);
     truckGrp.add(truckDoor);
     addBox(truckDoor, .045, cH - .08, cD - .06, 0, -(cH - .08) / 2, 0, alumMat);
-    for (let sy = -.14; sy >= -(cH - .16); sy -= .13) addBox(truckDoor, .054, .014, cD - .08, 0, sy, 0, chassisMat);
+    for (let sy = -.14; sy >= -(cH - .16); sy -= .13) addBox(truckDoor, .056, .014, cD - .08, 0, sy, 0, chassisMat);
 
     /* Retracting Tilted Metal Unloading Ramp */
     truckRamp = new TH.Group();
@@ -1289,7 +1297,7 @@ const V = (() => {
     const rampPlate = addBox(truckRamp, .64, .038, .62, .28, -.10, 0, alumMat);
     rampPlate.rotation.z = -.38;
 
-    /* Clean All-White Isuzu NPR Cab (sloped windshield, stepped side windows, twin black grille slats, white bumper) */
+    /* Sleek Stealth-Black Cab (no Z-fighting on windows!) */
     const cabShape = new TH.Shape();
     cabShape.moveTo(-.75, .22);
     cabShape.lineTo(-1.34, .22);
@@ -1300,29 +1308,30 @@ const V = (() => {
     cabShape.lineTo(-.78, 1.00);
     cabShape.quadraticCurveTo(-.74, 1.00, -.74, .94);
     cabShape.closePath();
-    const cabGeo = new TH.ExtrudeGeometry(cabShape, { depth: .74, bevelEnabled: true, bevelThickness: .035, bevelSize: .028, bevelSegments: 4 });
-    cabGeo.translate(0, 0, -.37);
-    truckGrp.add(new TH.Mesh(cabGeo, truckWhite));
+    const cabGeo = new TH.ExtrudeGeometry(cabShape, { depth: .72, bevelEnabled: true, bevelThickness: .035, bevelSize: .028, bevelSegments: 4 });
+    cabGeo.translate(0, 0, -.36);
+    truckGrp.add(new TH.Mesh(cabGeo, truckBlack));
 
     /* Ribbed Cab Roof */
-    for (let rz = -.24; rz <= .24; rz += .12) addBox(truckGrp, .42, .016, .03, -1.00, 1.03, rz, alumMat);
-    /* Large Tinted Front Windshield & Stepped Isuzu Side Door Windows */
-    const ws = addBox(truckGrp, .045, .36, .66, -1.31, .78, 0, glassMat);
+    for (let rz = -.24; rz <= .24; rz += .12) addBox(truckGrp, .42, .016, .03, -1.00, 1.03, rz, capGrayMat);
+    /* Smoked Glass Windshield & Side Windows cleanly offset outside the cab bevel (zero Z-fighting!) */
+    const ws = addBox(truckGrp, .04, .34, .66, -1.345, .78, 0, glassMat);
     ws.rotation.z = -.24;
-    addBox(truckGrp, .34, .30, .81, -1.04, .76, 0, glassMat);
-    /* Twin Horizontal Black Grille Slats + Stacked Vertical Corner Headlights + Protruding White Front Bumper */
-    for (const gy of [.39, .46]) addBox(truckGrp, .03, .028, .34, -1.39, gy, 0, chassisMat);
+    addBox(truckGrp, .35, .31, .815, -1.04, .76, 0, chassisMat);
+    addBox(truckGrp, .32, .27, .826, -1.04, .76, 0, glassMat);
+    /* Twin Horizontal Gunmetal Grille Slats + Stacked Headlights + Stealth Black Front Bumper */
+    for (const gy of [.39, .46]) addBox(truckGrp, .035, .026, .34, -1.40, gy, 0, alumMat);
     for (const sz of [.26, -.26]) {
-      addBox(truckGrp, .04, .16, .11, -1.38, .42, sz, headLightMat);
-      addBox(truckGrp, .045, .045, .11, -1.38, .36, sz, amberMat);
-      addBox(truckGrp, .04, .09, .12, cLen / 2 + .02, .26, sz * 1.15, tailLightMat);
-      /* Vertical Black Door Handle & Twin-Bracket Wing Mirrors */
-      addBox(truckGrp, .032, .085, .022, -.84, .54, sz * 1.56, chassisMat);
-      addBox(truckGrp, .02, .02, .12, -1.24, .82, sz * 1.65, chassisMat);
-      addBox(truckGrp, .02, .02, .12, -1.24, .64, sz * 1.65, chassisMat);
-      addBevel(truckGrp, .035, .19, .055, .012, -1.26, .73, sz * 1.88, chassisMat);
+      addBox(truckGrp, .045, .15, .11, -1.39, .42, sz, headLightMat);
+      addBox(truckGrp, .05, .042, .11, -1.39, .36, sz, amberMat);
+      addBox(truckGrp, .045, .09, .12, cLen / 2 + .02, .26, sz * 1.15, tailLightMat);
+      /* Chrome Door Handle & Twin-Bracket Wing Mirrors */
+      addBox(truckGrp, .03, .085, .025, -.84, .54, sz * 1.56, alumMat);
+      addBox(truckGrp, .02, .02, .12, -1.24, .82, sz * 1.65, alumMat);
+      addBox(truckGrp, .02, .02, .12, -1.24, .64, sz * 1.65, alumMat);
+      addBevel(truckGrp, .035, .19, .055, .012, -1.26, .73, sz * 1.88, truckBlack);
     }
-    addBevel(truckGrp, .14, .12, .82, .03, -1.42, .24, 0, truckWhite);
+    addBevel(truckGrp, .14, .12, .82, .03, -1.42, .24, 0, truckBlack);
     addBevel(truckGrp, .08, .055, .86, .02, cLen / 2 + .04, .21, 0, chassisMat);
 
     /* Bright Chrome Steel Commercial Truck Wheels */
@@ -1369,16 +1378,15 @@ const V = (() => {
     riderShadow.position.set(.08, -.005, 0);
     riderGrp.add(riderShadow);
 
-    /* Soft Clay/Satin Materials matching the orange Vespa & cheerful rider reference */
-    const vespaOrange = new TH.MeshPhysicalMaterial({ color: 0xf46c19, roughness: .32, metalness: .04, clearcoat: .55, clearcoatRoughness: .25, envMap: env, envMapIntensity: 1.1 });
-    const boxOrange = new TH.MeshPhysicalMaterial({ color: 0xe85d12, roughness: .34, metalness: .04, clearcoat: .45, envMap: env });
-    const poloRed = new TH.MeshPhysicalMaterial({ color: 0xe6391e, roughness: .48, metalness: .02, clearcoat: .15, envMap: env });
-    const seatBrown = new TH.MeshStandardMaterial({ color: 0x5c361e, roughness: .65, metalness: .04 });
-    const navyPants = new TH.MeshStandardMaterial({ color: 0x26324d, roughness: .72 });
-    const shoeBlue = new TH.MeshStandardMaterial({ color: 0x2f436e, roughness: .55 });
-    const skinClay = new TH.MeshStandardMaterial({ color: 0xf2b99b, roughness: .52 });
+    /* Rich Matte/Satin Materials: deep Vespa orange + ALL-BLACK rider gear so the team jersey pops! */
+    const vespaOrange = new TH.MeshPhysicalMaterial({ color: 0x0d0f14, roughness: .22, metalness: .28, clearcoat: 1, clearcoatRoughness: .1, envMap: env, envMapIntensity: 1.3 });
+    const boxOrange = new TH.MeshPhysicalMaterial({ color: 0x101319, roughness: .26, metalness: .25, clearcoat: .9, clearcoatRoughness: .12, envMap: env, envMapIntensity: 1.2 });
+    const seatBrown = new TH.MeshStandardMaterial({ color: 0x3b2214, roughness: .72, metalness: .04 });
+    const allBlackGear = new TH.MeshPhysicalMaterial({ color: 0x0b0c10, roughness: .52, metalness: .12, clearcoat: .25, envMap: env, envMapIntensity: .7 });
+    const helmetBlack = new TH.MeshPhysicalMaterial({ color: 0x090a0e, roughness: .18, metalness: .32, clearcoat: 1, clearcoatRoughness: .08, envMap: env, envMapIntensity: 1.5 });
+    const skinClay = new TH.MeshStandardMaterial({ color: 0xedb090, roughness: .56 });
     const lampWhite = new TH.MeshBasicMaterial({ color: 0xffffff });
-    const forkRed = new TH.MeshStandardMaterial({ color: 0xd9261c, roughness: .4 });
+    const forkRed = new TH.MeshStandardMaterial({ color: 0xd40014, roughness: .42 });
 
     /* Retro Vespa Wheels with Cream-White Rims & Perforated Silver Brake Disc */
     const makeVespaWheel = (r, w) => {
@@ -1448,90 +1456,164 @@ const V = (() => {
       mirror.rotation.z = Math.PI / 2; mirror.position.set(-.27, .97, sz * 1.15); riderGrp.add(mirror);
     }
 
-    /* Matching Orange Delivery Topbox with Black Edge Piping, Circular Stamp & Flip-Open Lid */
+    /* Clean Blank Orange Delivery Topbox with Flip-Open Lid */
     const topBox = new TH.Group();
     topBox.position.set(.56, .78, 0);
     riderGrp.add(topBox);
-    const boxStampTex = cvx(256, 256, g => {
-      g.fillStyle = '#E85D12'; g.fillRect(0, 0, 256, 256);
-      g.strokeStyle = '#181A1F'; g.lineWidth = 10; g.strokeRect(5, 5, 246, 246);
-      g.strokeStyle = 'rgba(20,22,26,.65)'; g.lineWidth = 4;
-      g.beginPath(); g.arc(128, 118, 68, 0, 7); g.stroke();
-      tx(g, 'DELIVERY', 128, 86, 16, 800, '#181A1F', 'center', 110);
-      tx(g, 'ITS × CETSO', 128, 126, 22, 800, '#181A1F', 'center', 124);
-      tx(g, '2026', 128, 156, 18, 800, '#181A1F', 'center', 100);
-      tx(g, 'SECRET SANTA', 128, 226, 18, 800, '#181A1F', 'center', 210);
-    });
-    const boxStampMat = new TH.MeshPhysicalMaterial({ map: boxStampTex, roughness: .34, metalness: .04, clearcoat: .4, envMap: env });
-    addBox(topBox, .46, .42, .44, 0, 0, 0, boxOrange);
-    for (const sgn of [1, -1]) {
-      const dec = new TH.Mesh(new TH.PlaneGeometry(.45, .41), boxStampMat);
-      dec.position.set(0, 0, sgn * .224);
-      if (sgn < 0) dec.rotation.y = Math.PI;
-      topBox.add(dec);
-    }
+    addBevel(topBox, .44, .40, .42, .04, 0, 0, 0, boxOrange);
     riderBoxLid = new TH.Group();
     riderBoxLid.position.set(.23, .21, 0);
     topBox.add(riderBoxLid);
-    addBevel(riderBoxLid, .48, .055, .46, .02, -.23, .028, 0, boxOrange);
-    addBox(riderBoxLid, .49, .018, .47, -.23, .005, 0, chassisMat);
+    addBevel(riderBoxLid, .46, .055, .44, .025, -.23, .028, 0, boxOrange);
+    addBox(riderBoxLid, .47, .016, .45, -.23, .005, 0, chassisMat);
 
-    /* Cheerful Stylized 3D Rider (Red Polo with White Buttons, Bare Forearms, Navy Pants, Blue Sneakers, Smiling Face & Open-Face Orange Helmet!) */
-    const torso = addBevel(riderGrp, .22, .38, .26, .08, .12, .81, 0, poloRed);
-    torso.rotation.z = .16;
-    /* 3 Tiny White Polo Buttons down the front */
-    for (let by = .74; by <= .90; by += .08) {
-      const btn = new TH.Mesh(new TH.SphereGeometry(.012, 8, 8), lampWhite);
-      btn.position.set(-.01, by, 0); riderGrp.add(btn);
-    }
+    /* Seamless 360° Wrap-Around Wearable Jersey Textures (ITS Creatives Red & CETSO Media Orange) */
+    const makeJerseyWrapTex = isIts => cvx(1024, 512, g => {
+      const c1 = isIts ? '#D40014' : '#FF6A10';
+      const c2 = isIts ? '#8A000C' : '#D94400';
+      const dark = '#0B0C10';
+      /* Full-wrap rich team gradient base */
+      const bg = g.createLinearGradient(0, 0, 0, 512);
+      bg.addColorStop(0, c1); bg.addColorStop(.72, c2); bg.addColorStop(1, dark);
+      g.fillStyle = bg; g.fillRect(0, 0, 1024, 512);
+
+      /* Subtle organic tribal flame texture across jersey body */
+      const R = seed(isIts ? 31 : 73);
+      for (let i = 0; i < 24; i++) {
+        const fx = R() * 1024, fy = 120 + R() * 340, fw = 28 + R() * 44;
+        g.fillStyle = isIts ? 'rgba(255,40,40,.18)' : 'rgba(255,155,40,.20)';
+        g.beginPath(); g.ellipse(fx, fy, fw, fw * 1.8, (R() - .5) * .4, 0, 7); g.fill();
+      }
+
+      /* Cylindrical UV layout (CylinderGeometry with rotation.y = -PI/2):
+         u = 0.25 (x=256) = Left Side (+Z, facing camera!)
+         u = 0.50 (x=512) = Back (+X)
+         u = 0.75 (x=768) = Right Side (-Z)
+         u = 0.00 / 1.00 (x=0 / 1024) = Front Chest (-X) */
+
+      /* Sweeping Black & White (ITS) or Black (CETSO) Side Panels at x=256 and x=768 */
+      for (const sx of [256, 768]) {
+        g.fillStyle = dark;
+        g.beginPath();
+        g.moveTo(sx - 105, 0); g.lineTo(sx + 105, 0);
+        g.quadraticCurveTo(sx + 66, 260, sx + 82, 512);
+        g.lineTo(sx - 82, 512);
+        g.quadraticCurveTo(sx - 66, 260, sx - 105, 0);
+        g.closePath(); g.fill();
+        if (isIts) {
+          /* Iconic curved white racing stripe on ITS Creatives jersey sides */
+          g.strokeStyle = '#FFFFFF'; g.lineWidth = 18;
+          g.beginPath(); g.moveTo(sx - 76, 40); g.quadraticCurveTo(sx - 48, 260, sx - 58, 496); g.stroke();
+          g.beginPath(); g.moveTo(sx + 76, 40); g.quadraticCurveTo(sx + 48, 260, sx + 58, 496); g.stroke();
+        } else {
+          /* Iconic curved black/orange tribal arch on CETSO Media jersey */
+          g.strokeStyle = '#FF7A1A'; g.lineWidth = 8;
+          g.beginPath(); g.moveTo(sx - 120, 145); g.quadraticCurveTo(sx, 110, sx + 120, 145); g.stroke();
+        }
+      }
+
+      /* Black V-Neck Collar & Shoulder Yoke along top */
+      g.fillStyle = dark; g.fillRect(0, 0, 1024, 34);
+      /* White V-neck insert at Front (x=0 and x=1024) */
+      for (const fx of [0, 1024]) {
+        g.fillStyle = '#FFFFFF';
+        poly(g, [[fx - 46, 0], [fx + 46, 0], [fx, 86]]); g.fill();
+        g.strokeStyle = dark; g.lineWidth = 12;
+        poly(g, [[fx - 46, 0], [fx + 46, 0], [fx, 86]]); g.stroke();
+      }
+
+      /* Official Front Chest Logo (drawn cleanly across wrap seam x=0 / 1024) */
+      const img = typeof LOGOS !== 'undefined' && LOGOS[isIts ? 'its' : 'cetso'];
+      for (const fx of [0, 1024]) {
+        if (img && img.naturalWidth) {
+          g.drawImage(img, fx - 125, 118, 250, 250);
+        } else {
+          tx(g, isIts ? 'ITS CREATIVES' : 'CETSO MEDIA', fx, 240, 32, 800, '#FFFFFF', 'center', 220);
+        }
+      }
+
+      /* Back Graphics at x = 512 ("CREATIVES HEAD / 26" or "MEDIA HEAD / 26") */
+      tx(g, isIts ? 'CREATIVES HEAD' : 'MEDIA HEAD', 512, 152, 34, 800, '#FFFFFF', 'center', 240);
+      tx(g, '26', 512, 304, 148, 800, '#FFFFFF', 'center', 220);
+      tx(g, 'ITS × CETSO', 512, 396, 26, 800, 'rgba(255,255,255,.88)', 'center', 220);
+    });
+
+    const makeSleeveTex = isIts => cvx(256, 256, g => {
+      g.fillStyle = isIts ? '#C40012' : '#EE550C'; g.fillRect(0, 0, 256, 256);
+      g.fillStyle = '#0B0C10'; g.fillRect(0, 0, 256, 95);
+      if (isIts) { g.fillStyle = '#FFFFFF'; g.fillRect(0, 95, 256, 24); }
+      else { g.fillStyle = '#FF8A2B'; g.fillRect(0, 95, 256, 14); }
+    });
+
+    const itsMats = {
+      torso: new TH.MeshPhysicalMaterial({ map: makeJerseyWrapTex(true), roughness: .48, metalness: .04, clearcoat: .12, envMap: env, envMapIntensity: .65 }),
+      sleeve: new TH.MeshPhysicalMaterial({ map: makeSleeveTex(true), roughness: .48, metalness: .04, envMap: env, envMapIntensity: .65 })
+    };
+    const cetMats = {
+      torso: new TH.MeshPhysicalMaterial({ map: makeJerseyWrapTex(false), roughness: .48, metalness: .04, clearcoat: .12, envMap: env, envMapIntensity: .65 }),
+      sleeve: new TH.MeshPhysicalMaterial({ map: makeSleeveTex(false), roughness: .48, metalness: .04, envMap: env, envMapIntensity: .65 })
+    };
+    riderJerseySets = [itsMats, cetMats];
+    riderTeamCur = 0;
+
+    /* Smooth Rounded 3D Wearable Torso (oval tapered athletic jersey cylinder + rounded shoulders, NO flat box!) */
+    const torsoGeo = new TH.CylinderGeometry(.138, .122, .41, 28, 1, false);
+    torsoGeo.rotateY(-Math.PI / 2);
+    torsoGeo.scale(.86, 1, 1.18);
+    riderTorso = new TH.Mesh(torsoGeo, itsMats.torso);
+    riderTorso.position.set(.12, .81, 0);
+    riderTorso.rotation.z = .16;
+    riderGrp.add(riderTorso);
+    /* Rounded black collar cap */
+    const neckCap = new TH.Mesh(new TH.CylinderGeometry(.082, .105, .045, 16), allBlackGear);
+    neckCap.position.set(.08, 1.01, 0);
+    riderGrp.add(neckCap);
     /* Smiling 3D Face Texture mapped onto the front of the head */
     const faceTex = cvx(256, 256, g => {
-      g.fillStyle = '#F2B99B'; g.fillRect(0, 0, 256, 256);
-      /* Warm rosy cheeks */
+      g.fillStyle = '#EDB090'; g.fillRect(0, 0, 256, 256);
       g.fillStyle = 'rgba(235,105,85,.28)';
       g.beginPath(); g.arc(82, 142, 18, 0, 7); g.arc(174, 142, 18, 0, 7); g.fill();
-      /* Friendly eyebrows & dark eyes */
       g.strokeStyle = '#3A2318'; g.lineWidth = 8; g.lineCap = 'round';
       g.beginPath(); g.moveTo(84, 96); g.lineTo(112, 92); g.moveTo(144, 92); g.lineTo(172, 96); g.stroke();
       g.fillStyle = '#241610';
       g.beginPath(); g.arc(100, 118, 9, 0, 7); g.arc(156, 118, 9, 0, 7); g.fill();
-      /* Bright cheerful smile */
       g.fillStyle = '#FFFFFF';
       g.beginPath(); g.arc(128, 148, 26, 0, Math.PI); g.closePath(); g.fill();
       g.strokeStyle = '#8C4030'; g.lineWidth = 4; g.stroke();
     });
-    const head = new TH.Mesh(new TH.SphereGeometry(.14, 22, 18), new TH.MeshStandardMaterial({ map: faceTex, roughness: .5 }));
+    const head = new TH.Mesh(new TH.SphereGeometry(.14, 22, 18), new TH.MeshStandardMaterial({ map: faceTex, roughness: .52 }));
     head.position.set(.06, 1.13, 0);
     head.rotation.y = -Math.PI / 2; /* faces forward (-X) */
-    /* Glossy Open-Face Orange Helmet with Dark Trim & Rivets */
-    const helmet = new TH.Mesh(new TH.SphereGeometry(.158, 22, 16, 0, Math.PI * 2, 0, Math.PI * .64), vespaOrange);
+    /* Glossy Jet-Black Open-Face Helmet (all-black rider outfit) */
+    const helmet = new TH.Mesh(new TH.SphereGeometry(.158, 22, 16, 0, Math.PI * 2, 0, Math.PI * .64), helmetBlack);
     helmet.position.set(.07, 1.15, 0); helmet.rotation.z = -.26;
-    const hRim = new TH.Mesh(new TH.TorusGeometry(.154, .012, 8, 24), chassisMat);
+    const hRim = new TH.Mesh(new TH.TorusGeometry(.154, .012, 8, 24), allBlackGear);
     hRim.position.set(.07, 1.13, 0); hRim.rotation.x = Math.PI / 2; hRim.rotation.y = -.26;
     riderGrp.add(head, helmet, hRim);
 
-    /* Short-Sleeve Red Polo Arms + Warm Bare Forearms & Hands + Navy Legs + Blue/White Sneakers */
+    /* Exact Jersey Sleeves + All-Black Compression Under-Sleeves, Gloves, Pants & Shoes */
+    riderSleeves = [];
     const addLimb = (r, len, x, y, z, rz, mat_) => {
       const m = new TH.Mesh(new TH.CylinderGeometry(r, r * .9, len, 12), mat_);
-      m.position.set(x, y, z); m.rotation.z = rz; riderGrp.add(m);
+      m.position.set(x, y, z); m.rotation.z = rz; riderGrp.add(m); return m;
     };
-    for (const sz of [-.15, .15]) {
-      /* Red polo short sleeve */
-      const sh = new TH.Mesh(new TH.SphereGeometry(.058, 12, 10), poloRed);
+    for (const sz of [-.16, .16]) {
+      const sh = new TH.Mesh(new TH.SphereGeometry(.060, 12, 10), itsMats.sleeve);
       sh.position.set(.08, .93, sz); riderGrp.add(sh);
-      addLimb(.052, .15, .01, .89, sz, 1.08, poloRed);
-      /* Bare skin forearm & hand gripping the handlebar */
-      addLimb(.040, .26, -.14, .82, sz * 1.15, 1.38, skinClay);
-      const hand = new TH.Mesh(new TH.SphereGeometry(.044, 12, 10), skinClay);
-      hand.position.set(-.27, .78, sz * 1.35); riderGrp.add(hand);
+      const slv = addLimb(.054, .16, .01, .89, sz, 1.08, itsMats.sleeve);
+      riderSleeves.push(sh, slv);
+      /* All-black arm sleeve & black riding glove */
+      addLimb(.040, .26, -.14, .82, sz * 1.12, 1.38, allBlackGear);
+      const hand = new TH.Mesh(new TH.SphereGeometry(.044, 12, 10), allBlackGear);
+      hand.position.set(-.27, .78, sz * 1.32); riderGrp.add(hand);
 
-      /* Navy pants & blue/white sneakers resting on the orange floorboard */
-      addLimb(.058, .26, .03, .56, sz * .72, 1.38, navyPants);
-      const knee = new TH.Mesh(new TH.SphereGeometry(.054, 10, 10), navyPants);
+      /* All-black pants & all-black sneakers */
+      addLimb(.058, .26, .03, .56, sz * .72, 1.38, allBlackGear);
+      const knee = new TH.Mesh(new TH.SphereGeometry(.054, 10, 10), allBlackGear);
       knee.position.set(-.09, .53, sz * .72); riderGrp.add(knee);
-      addLimb(.048, .24, -.11, .41, sz * .72, .14, navyPants);
-      addBevel(riderGrp, .18, .064, .086, .028, -.13, .28, sz * .72, shoeBlue);
-      addBox(riderGrp, .19, .020, .092, -.13, .242, sz * .72, lampWhite);
+      addLimb(.048, .24, -.11, .41, sz * .72, .14, allBlackGear);
+      addBevel(riderGrp, .18, .064, .086, .028, -.13, .28, sz * .72, allBlackGear);
+      addBox(riderGrp, .19, .018, .092, -.13, .242, sz * .72, chassisMat);
     }
 
     /* Animated Parcel picked up by the rider into the topbox */
@@ -2108,7 +2190,17 @@ const V = (() => {
     if (!truckGrp || !riderGrp) return;
     const elapsed = Math.max(0, t - hubStart);
     const cycDur = 12.2;
+    const cyc = Math.floor(elapsed / cycDur);
     const localT = elapsed % cycDur;
+
+    /* Alternate rider jersey each cycle: 1st rider = ITS Creatives (Red), 2nd rider = CETSO Media Team (Orange) */
+    const teamIdx = cyc % 2;
+    if (riderJerseySets && teamIdx !== riderTeamCur) {
+      riderTeamCur = teamIdx;
+      const jSet = riderJerseySets[teamIdx];
+      if (riderTorso) riderTorso.material = jSet.torso;
+      riderSleeves.forEach(s => { s.material = jSet.sleeve; });
+    }
 
     let tx = -.82, tPitch = 0, tWheel = 0, doorScale = .12, rampScale = 1, unloading = false, tVis = true, tScale = 1;
     let rx = 1.38, rz = .66, rYaw = 0, rPitch = 0, rBank = 0, rWheel = 0, lidAng = 0, pVis = false, rVis = false, rScale = 1;

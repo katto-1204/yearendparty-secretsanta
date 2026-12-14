@@ -145,7 +145,7 @@ const VIEWS = {
       stateLine() +
       `<div class="row">${actions()}</div>` +
       `<div class="row">${btn('seed', 'Add sample participants', 1)}${btn('rst', 'Reset data', 1)}</div>` +
-      `<div class="adm-note"><b>Local Prototype Mode:</b> Data is stored in this browser's localStorage. Sample accounts: <code>demo0</code>–<code>demo6</code> · Password: <code>demo123</code></div>`;
+      `<div class="adm-note"><b>Firebase Cloud Firestore ${fbConnected ? 'Connected' : '(Offline / Fallback)'}:</b> Accounts, draw state, and reveals sync in real time via project <code>yep-santa</code>. Sample accounts: <code>demo0</code>–<code>demo6</code> · Password: <code>demo123</code></div>`;
   },
   Participants: () => `<div class="row">${D.reg == 'open' && !D.as ? btn('add', 'Add participant') : ''}${btn('pcsv', 'Export CSV', 1)}</div>` + filters(),
   Draw: () => regCard() +
@@ -216,21 +216,27 @@ function editUser(x) {
       if (dupId && dupId !== x) return bad('This ID number is already registered.');
       if (!q.org) return bad('Select a team.');
       if (!fun) return bad('Enter a fun fact.');
-      if (x) {
-        Object.assign(x, { real, nick, idn, org: q.org, fun, likes, color });
-        log('Participant updated: ' + nick);
-      } else {
-        const u = q.un.trim().toLowerCase();
-        if (!/^\w{3,20}$/.test(u)) return bad('Use letters, numbers, or underscores.');
-        if (user(u) || u == 'katadmin') return bad('This username is already in use.');
-        if (q.pw.length < 8) return bad('Use at least eight characters.');
-        const b = f.querySelector('.btn:not(.sec)');
-        b.disabled = true;
-        D.u.push({ u, idn, real, nick, org: q.org, fun, likes, color, h: await sha(q.pw), t: Date.now() });
-        log('Participant added: ' + nick);
+      const b = f.querySelector('.btn:not(.sec)');
+      b.disabled = true;
+      try {
+        if (x) {
+          Object.assign(x, { real, nick, idn, org: q.org, fun, likes, color });
+          await saveUser(x);
+          await log('Participant updated: ' + nick);
+        } else {
+          const u = q.un.trim().toLowerCase();
+          if (!/^\w{3,20}$/.test(u)) { b.disabled = false; return bad('Use letters, numbers, or underscores.'); }
+          if (user(u) || u == 'katadmin') { b.disabled = false; return bad('This username is already in use.'); }
+          if (q.pw.length < 8) { b.disabled = false; return bad('Use at least eight characters.'); }
+          await saveUser({ u, idn, real, nick, org: q.org, fun, likes, color, h: await sha(q.pw), t: Date.now() });
+          await log('Participant added: ' + nick);
+        }
+        d.close();
+        toast('Saved.', 'ok');
+      } catch (errObj) {
+        b.disabled = false;
+        bad(errObj && errObj.code === 'permission-denied' ? 'Firestore permission denied.' : 'Could not save participant. Try again.');
       }
-      d.close();
-      toast('Saved.', 'ok');
     };
     d.showModal();
   });
@@ -240,7 +246,7 @@ const ACT = {
   go: k => { tab = k; aq = af = as_ = ''; },
   add: () => editUser(),
   edit: (id, x) => editUser(x),
-  cfg: () => {
+  cfg: async () => {
     const v = {};
     for (const k of ['name', 'date', 'venue', 'budget']) {
       v[k] = $('#c_' + k).value.trim();
@@ -250,6 +256,7 @@ const ACT = {
     v.done = !!D.as && $('#c_done').checked;
     Object.assign(D.cfg, v);
     if (!v.draw) D.draft = null;
+    await save();
     log('Settings updated');
     paintPublic();
     toast('Settings saved.', 'ok');
@@ -259,11 +266,13 @@ const ACT = {
     if (D.as) {
       if (!await ask('Open registration?', 'This deletes the published draw. Everyone gets a new recipient after the next draw.', 'Delete draw and open', 0, 1)) return;
       D.as = D.map = D.draft = D.pub = null; D.rv = {}; D.man = {}; D.assisted = false; D.cfg.done = false; D.reg = 'open';
+      await save();
       paintPublic(); log('Published draw deleted and registration opened'); return toast('Registration opened.', 'ok');
     }
     const o = D.reg == 'open';
     if (!await ask(o ? 'Close registration?' : 'Open registration?', o ? 'Participants cannot register after this action.' : 'Participants can register again.' + (D.draft || Object.keys(D.man).length ? ' Draft and manual assignments will be deleted.' : ''), o ? 'Close registration' : 'Open registration')) return;
     D.reg = o ? 'closed' : 'open'; D.draft = null; D.man = {};
+    await save();
     paintPublic(); log(o ? 'Registration closed' : 'Registration opened');
     if (o) log('Participant pool frozen: ' + pool().length);
     toast(o ? 'Registration closed.' : 'Registration opened.', 'ok');
@@ -276,22 +285,23 @@ const ACT = {
     const m = draftFrom();
     if (!m) return toast('Change the assignments to complete the draw.', 'er');
     D.draft = m; D.draftAssisted = Object.keys(D.man).length > 0;
+    await save();
     log(again ? 'Draft regenerated' : 'Draw generated');
     toast('Draw generated.', 'ok');
   },
   pub: async () => {
     if (!D.draft || D.as || !D.cfg.draw || !valid(D.draft) || !await ask('Publish the draw?', 'Participants can reveal their recipients. Assignments cannot change after publication.', 'Publish')) return;
-    D.assisted = D.draftAssisted; commit(D.draft); log('Draw published'); toast('Draw published.', 'ok');
+    D.assisted = D.draftAssisted; await commit(D.draft); log('Draw published'); toast('Draw published.', 'ok');
   },
-  view: (id, x) => ask(x.nick, `Full name: ${x.real}${x.idn ? '\nID number: ' + x.idn : ''}\nUsername: ${x.u}\nTeam: ${ORG[x.org].n}\nFun fact: ${x.fun}${x.likes ? '\nGift hints: ' + x.likes : ''}${x.color ? '\nFavorite vibe: ' + x.color : ''}\nRegistered: ${fmt(x.t)}\nStatus: ${x.out ? 'Excluded. ' + x.out : 'Eligible'}${D.as && D.as[x.u] ? '\nReveal: ' + (D.rv[x.u] ? fmt(D.rv[x.u]) : 'Not revealed') : ''}`, 'Close', 1),
+  view: (id, x) => ask(x.nick, `Full name: ${x.real}${x.idn ? '\nID number: ' + x.idn : ''}\nUsername: ${x.u}\nSign-in: ${x.authProvider === 'google' ? 'Google' + (x.email ? ' (' + x.email + ')' : '') : 'Username & password'}\nTeam: ${ORG[x.org].n}\nFun fact: ${x.fun}${x.likes ? '\nGift hints: ' + x.likes : ''}${x.color ? '\nFavorite vibe: ' + x.color : ''}\nRegistered: ${fmt(x.t)}\nStatus: ${x.out ? 'Excluded. ' + x.out : 'Eligible'}${D.as && D.as[x.u] ? '\nReveal: ' + (D.rv[x.u] ? fmt(D.rv[x.u]) : 'Not revealed') : ''}`, 'Close', 1),
   elig: async (id, x) => {
-    if (x.out) { delete x.out; return log('Participant included: ' + x.nick); }
+    if (x.out) { delete x.out; await saveUser(x); return log('Participant included: ' + x.nick); }
     const why = await ask('Exclude this participant?', 'This participant will not receive an assignment.', 'Exclude', 0, 1, 1);
-    if (why) { x.out = why; log('Participant excluded: ' + x.nick); }
+    if (why) { x.out = why; await saveUser(x); log('Participant excluded: ' + x.nick); }
   },
   del: async (id, x) => {
     if (await ask('Remove this participant?', 'The account will be deleted.', 'Remove', 0, 1)) {
-      D.u = D.u.filter(y => y != x); log('Participant removed: ' + x.nick);
+      await deleteUser(x.u); log('Participant removed: ' + x.nick);
     }
   },
   seed: async () => {
@@ -299,8 +309,8 @@ const ACT = {
     await seedDemo(); log('Sample participants added'); toast('Samples added. Password: demo123', 'ok');
   },
   rst: async () => {
-    if (await ask('Reset prototype data?', 'All participants and the draw will be deleted.', 'Reset', 0, 1)) {
-      D = blank(); save(); toast('Data reset.', 'ok');
+    if (await ask('Reset all database data?', 'All participants, logs, and the draw will be permanently deleted from Firebase.', 'Reset', 0, 1)) {
+      await resetAllData(); toast('Data reset.', 'ok');
     }
   },
   csv: () => {
@@ -320,7 +330,7 @@ $('#admin').oninput = e => {
   else if (t.id == 'as') as_ = t.value;
   else if (t.dataset.g) {
     t.value ? D.man[t.dataset.g] = t.value : delete D.man[t.dataset.g];
-    D.draft = null; log('Manual assignment changed'); paintAdmin(); return;
+    D.draft = null; save().catch(() => {}); log('Manual assignment changed'); paintAdmin(); return;
   } else return;
   $('#al').innerHTML = list();
 };
@@ -330,7 +340,12 @@ $('#admin').onclick = async e => {
   if (!b || !adm || busy) return;
   busy = 1;
   let r;
-  try { D = load(); r = await ACT[b.dataset.a](b.dataset.u, user(b.dataset.u)); }
-  finally { busy = 0; }
+  try {
+    if (!fbConnected && b.dataset.a !== 'go') await refreshStore();
+    r = await ACT[b.dataset.a](b.dataset.u, user(b.dataset.u));
+  } catch (errObj) {
+    console.error(errObj);
+    toast('Could not complete the action. Try again.', 'er');
+  } finally { busy = 0; }
   if (adm && r != 'keep') paintAdmin();
 };

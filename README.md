@@ -30,5 +30,11 @@ python -m http.server 8080
 
 Then open `http://localhost:8080`.
 
+## Deploying to Vercel with Firebase
+
+The project includes a root `.env` for local builds and `.env.example` as a template. Vercel does not read a local `.env` file from your computer, so add the same seven `FIREBASE_*` values from `.env` under **Vercel → Project → Settings → Environment Variables**, for Production (and Preview if needed). The Vercel build creates the browser Firebase config and publishes the static site from `dist/`.
+
+After deployment, add your Vercel domain under **Firebase Console → Authentication → Settings → Authorized domains** for Google sign-in to work there.
+
 - **Organizer login:** `katadmin` / `katadmin1204`
 - **Sample accounts (after clicking "Add sample participants"):** `demo0`–`demo6` / `demo123`
