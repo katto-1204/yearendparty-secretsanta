@@ -53,6 +53,7 @@ function go(s) {
   cur = s;
   $$('.scr').forEach(e => e.classList.toggle('on', e.id == s));
   document.body.classList.toggle('dk', s == 'landing');
+  document.body.classList.toggle('landing-on', s == 'landing');
   if (s != 'wait') $('#glow').className = '';
   $('#nav').textContent = me || adm ? 'Sign out' : 'Sign in';
   $('#nav').style.visibility = s == 'sign' ? 'hidden' : '';
@@ -158,6 +159,37 @@ $('#nav').onclick = () => {
   } else go('sign');
 };
 $('#wm').onclick = () => go(me ? 'wait' : 'landing');
+
+$('#watermark').onclick = () => {
+  const wrap = $('#watermark-wrap');
+  const open = wrap.classList.toggle('open');
+  $('#watermark').setAttribute('aria-expanded', String(open));
+};
+$('#watermark-wrap').addEventListener('mouseenter', () => $('#watermark').setAttribute('aria-expanded', 'true'));
+$('#watermark-wrap').addEventListener('mouseleave', () => {
+  if (!$('#watermark-wrap').classList.contains('open') && !$('#watermark-wrap').contains(document.activeElement)) {
+    $('#watermark').setAttribute('aria-expanded', 'false');
+  }
+});
+$('#watermark-wrap').addEventListener('focusin', () => $('#watermark').setAttribute('aria-expanded', 'true'));
+$('#watermark-wrap').addEventListener('focusout', e => {
+  if (!$('#watermark-wrap').contains(e.relatedTarget) && !$('#watermark-wrap').classList.contains('open')) {
+    $('#watermark').setAttribute('aria-expanded', 'false');
+  }
+});
+document.addEventListener('click', e => {
+  const wrap = $('#watermark-wrap');
+  if (!wrap.contains(e.target)) {
+    wrap.classList.remove('open');
+    $('#watermark').setAttribute('aria-expanded', 'false');
+  }
+});
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') {
+    $('#watermark-wrap').classList.remove('open');
+    $('#watermark').setAttribute('aria-expanded', 'false');
+  }
+});
 
 /* Dark / Light Theme Toggle */
 function syncThemeBtn() {

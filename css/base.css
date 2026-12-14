@@ -81,13 +81,37 @@ button,input,textarea,select{
 #c3{position:fixed;inset:0;width:100%;height:100%;z-index:1;touch-action:none}
 #cf{position:fixed;inset:0;z-index:4;pointer-events:none}
 #tl{display:none}
-#watermark{
-  position:fixed;left:calc(env(safe-area-inset-left) + 10px);bottom:calc(env(safe-area-inset-bottom) + 8px);z-index:5;
-  padding:3px 6px;border:1px solid rgba(255,255,255,.12);border-radius:999px;
-  background:rgba(12,15,20,.28);color:rgba(255,255,255,.52);
-  font-size:9px;font-weight:600;line-height:1;letter-spacing:.02em;
-  -webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);pointer-events:none;user-select:none;
+#watermark-wrap{
+  position:fixed;left:calc(env(safe-area-inset-left) + 10px);bottom:calc(env(safe-area-inset-bottom) + 8px);z-index:6;
 }
+#watermark{
+  display:block;padding:3px 6px;border:1px solid rgba(255,255,255,.12);border-radius:999px;
+  background:rgba(12,15,20,.28);color:rgba(255,255,255,.58);
+  font:600 9px/1 var(--sans);letter-spacing:.02em;cursor:pointer;user-select:none;
+  -webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);
+}
+#watermark:hover,#watermark-wrap:focus-within #watermark{background:rgba(12,15,20,.58);color:rgba(255,255,255,.9)}
+#watermark-wrap::before{content:'';position:absolute;left:0;bottom:100%;width:min(190px,70vw);height:8px}
+#watermark-popup{
+  position:absolute;left:0;bottom:calc(100% + 7px);width:max-content;min-width:190px;
+  padding:10px 10px 8px;border:1px solid rgba(255,255,255,.16);border-radius:12px;
+  background:rgba(16,19,25,.94);color:#F5F7FA;box-shadow:0 12px 30px -14px rgba(0,0,0,.72);
+  -webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);
+  opacity:0;visibility:hidden;transform:translateY(5px);transition:opacity .16s,transform .16s,visibility .16s;
+}
+#watermark-wrap:hover #watermark-popup,#watermark-wrap:focus-within #watermark-popup,#watermark-wrap.open #watermark-popup{
+  opacity:1;visibility:visible;transform:translateY(0);
+}
+#watermark-popup p{margin:0 0 8px;font-size:11px;font-weight:700;white-space:nowrap}
+.watermark-links{display:flex;gap:6px}
+.watermark-links a{
+  display:flex;flex:1;align-items:center;justify-content:center;gap:5px;min-width:0;
+  padding:6px 8px;border:1px solid rgba(255,255,255,.13);border-radius:8px;
+  color:#E8EDF5;background:rgba(255,255,255,.07);font-size:10px;font-weight:650;text-decoration:none;
+}
+.watermark-links a:hover{background:rgba(255,255,255,.15);border-color:rgba(255,255,255,.24)}
+.watermark-links svg{width:13px;height:13px;flex:none;fill:currentColor}
+.watermark-links a:last-child svg{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 
 /* Header */
 #hd{
