@@ -1,4 +1,11 @@
 /* Landing */
+body.landing-on #watermark{
+  padding:5px 9px;border-color:rgba(255,125,125,.48);
+  background:rgba(174,27,46,.9);color:#FFF7F7;font-size:11px;
+}
+body.landing-on #watermark:hover,body.landing-on #watermark-wrap:focus-within #watermark{
+  background:rgba(215,37,55,.98);color:#FFF;
+}
 #landing{align-items:center;padding-left:max(7vw,calc(env(safe-area-inset-left) + 24px))}
 #landing>div{max-width:min(460px,40vw)}
 #landing p{
@@ -626,7 +633,7 @@ label.ck input{width:19px;height:19px;margin:0;accent-color:var(--dg)}
 /* Portrait, Tablet & Mobile (synced with Three.js wide = w > 820 && aspect > 1.1) */
 @media(max-width:820px),(max-aspect-ratio:11/10){
   #watermark-wrap{left:50%;transform:translateX(-50%)}
-  body.landing-on #watermark-wrap{top:25%;bottom:auto}
+  body.landing-on #watermark-wrap{left:calc(env(safe-area-inset-left) + 10px);top:25%;bottom:auto;transform:none}
   #landing{
     align-items:flex-end;justify-content:center;text-align:center;
     padding:calc(env(safe-area-inset-top) + 64px) 22px calc(env(safe-area-inset-bottom) + 26px);
@@ -634,15 +641,15 @@ label.ck input{width:19px;height:19px;margin:0;accent-color:var(--dg)}
   #landing>div{max-width:min(520px,100%)}
   #landing p{margin-left:auto;margin-right:auto}
   #reg.on{
-    grid-template-columns:minmax(0,1fr);grid-template-rows:1fr auto;
-    gap:16px;align-items:center;
+    grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);
+    align-content:start;gap:16px;align-items:start;
     padding-left:clamp(14px,4vw,28px);padding-right:clamp(14px,4vw,28px);
     padding-bottom:calc(env(safe-area-inset-bottom) + 16px);
   }
-  #pvw{order:-1;justify-self:center;align-self:center;gap:6px}
-  #pv{width:min(235px,31dvh,56vw)}
+  #pvw{order:-1;position:relative;z-index:0;justify-self:center;align-self:center;gap:6px}
+  #pv{width:min(165px,21dvh,44vw)}
   .pv-cap{display:none}
-  #fm{justify-self:center;align-self:end;max-width:520px;max-height:62dvh;overflow-y:auto}
+  #fm{position:relative;z-index:1;justify-self:center;align-self:start;max-width:520px;max-height:62dvh;overflow-y:auto}
   #sbd{min-height:0}
   #wait{
     justify-content:center;align-items:flex-end;text-align:center;
@@ -705,8 +712,8 @@ label.ck input{width:19px;height:19px;margin:0;accent-color:var(--dg)}
 
 /* Short portrait phones (e.g. iPhone SE 375x667) */
 @media(max-width:520px) and (max-height:700px){
-  #pv{width:min(185px,24dvh,48vw)}
-  #fm{max-height:68dvh;padding:14px 16px 16px}
+  #pv{width:min(140px,18dvh,42vw)}
+  #fm{max-height:60dvh;padding:14px 16px 16px}
   #rev .txt{gap:0}
   #rn{font-size:clamp(1.55rem,6.5vw,2.1rem)}
   #dl{padding:12px 20px}

@@ -270,6 +270,7 @@ document.addEventListener('click', e => {
 
 const pw = $('#pvw'), pvf = $('#pvf');
 pw.onpointermove = e => {
+  if (e.pointerType === 'touch') return;
   const r = pvf.getBoundingClientRect();
   const x = (e.clientX - r.left) / r.width - .5;
   const y = (e.clientY - r.top) / r.height - .5;
